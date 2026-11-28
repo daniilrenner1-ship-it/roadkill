@@ -1,0 +1,37 @@
+modLoader="javafml"
+loaderVersion="[47,)"
+license="MIT"
+
+[[mods]]
+modId="roadkill"
+version="1.1.0"
+displayName="Visceral Roadkill"
+description='''Addon for Visceral: vehicles from Immersive Vehicles run over mobs. The faster the vehicle, the more damage and the farther the body flies.'''
+
+[[dependencies.roadkill]]
+    modId="forge"
+    mandatory=true
+    versionRange="[47,)"
+    ordering="NONE"
+    side="BOTH"
+
+[[dependencies.roadkill]]
+    modId="minecraft"
+    mandatory=true
+    versionRange="[1.20.1,1.21)"
+    ordering="NONE"
+    side="BOTH"
+
+[[dependencies.roadkill]]
+    modId="visceral"
+    mandatory=true
+    versionRange="[1.0,)"
+    ordering="AFTER"
+    side="BOTH"
+
+[[dependencies.roadkill]]
+    modId="mts"
+    mandatory=false
+    versionRange="[0,)"
+    ordering="AFTER"
+    side="BOTH"
