@@ -27,6 +27,7 @@ public final class SettingsScreen extends Screen {
         List<BiFunction<Integer, Integer, AbstractWidget>> items = new ArrayList<>();
         items.add((x, y) -> toggle(x, y, "Аддон", Config.ENABLED));
         items.add((x, y) -> toggle(x, y, "Сбивать игроков", Config.HIT_PLAYERS));
+        items.add((x, y) -> toggle(x, y, "Рэгдол при ударе", Config.RAGDOLL));
         for (Config.Setting s : Config.SETTINGS) {
             items.add((x, y) -> new Slider(x, y, COL_W, s));
         }
@@ -46,6 +47,7 @@ public final class SettingsScreen extends Screen {
             for (Config.Setting s : Config.SETTINGS) s.value.set(s.def);
             Config.ENABLED.set(true);
             Config.HIT_PLAYERS.set(false);
+            Config.RAGDOLL.set(true);
             Config.HIT_COOLDOWN.set(8);
             rebuildWidgets();
         }).bounds(8, by, 120, 20).build());

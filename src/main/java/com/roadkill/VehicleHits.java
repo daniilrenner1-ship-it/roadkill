@@ -155,6 +155,12 @@ public final class VehicleHits {
         if (t.isAlive()) {
             t.setDeltaMovement(vel);
             t.hurtMarked = true;
+            if (Config.RAGDOLL.get()) {
+                int ticks = (int) Math.min(Config.RAGDOLL_MAX.get(),
+                        Config.RAGDOLL_BASE.get() + Config.RAGDOLL_PER_KMH.get() * kmh);
+                // alive mobs go limp like a ragdoll right now (dead ones already become a ragdoll)
+                Bridge.ragdoll(t, Math.max(ticks, 1), vel);
+            }
         }
         level.playSound(null, t.blockPosition(), SoundEvents.PLAYER_ATTACK_STRONG, SoundSource.NEUTRAL,
                 1.0f, 0.6f + level.random.nextFloat() * 0.2f);

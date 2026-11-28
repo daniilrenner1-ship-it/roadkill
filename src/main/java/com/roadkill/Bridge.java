@@ -8,6 +8,7 @@ import java.util.List;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
 
 /** Access to Immersive Vehicles (mts) and Visceral by reflection, so no extra libraries are needed to build. */
 public final class Bridge {
@@ -17,6 +18,7 @@ public final class Bridge {
     private static Method mBoxes;
     private static Method mHint;
     private static Object bodyHint;
+    private static Method mFling, mLaunch, mDowned;
 
     private static synchronized void init() {
         if (tried) return;
@@ -32,6 +34,15 @@ public final class Bridge {
         } catch (Throwable t) {
             builderClass = null;
             Roadkill.LOGGER.info("Immersive Vehicles not found, nothing to do: {}", t.toString());
+        }
+        try {
+            Class<?> kd = Class.forName("dev.tomer.visceral.hit.Knockdowns");
+            mFling = kd.getMethod("fling", LivingEntity.class, int.class, Vec3.class);
+            mLaunch = kd.getMethod("launch", LivingEntity.class, int.class, Vec3.class);
+            mDowned = kd.getMethod("isDowned", Entity.class);
+        } catch (Throwable t) {
+            mFling = null;
+            Roadkill.LOGGER.info("Visceral knockdowns not available: {}", t.toString());
         }
         try {
             Class<?> hits = Class.forName("dev.tomer.visceral.hit.ServerHitEvents");
@@ -91,6 +102,25 @@ public final class Bridge {
         try {
             mHint.invoke(null, e, bodyHint);
         } catch (Throwable ignored) {
+        }
+    }
+
+    /**
+     * Visceral: the (living) mob goes limp as a ragdoll and is thrown with the given velocity.
+     * A mob that is already down is simply thrown again. Returns true when Visceral took over.
+     */
+    public static boolean ragdoll(LivingEntity e, int ticks, Vec3 velocity) {
+        init();
+        if (mFling == null) return false;
+        try {
+            if ((Boolean) mDowned.invoke(null, e)) {
+                mLaunch.invoke(null, e, ticks, velocity);
+                return true;
+            }
+            return (Boolean) mFling.invoke(null, e, ticks, velocity);
+        } catch (Throwable t) {
+            Roadkill.LOGGER.warn("Visceral ragdoll failed: {}", t.toString());
+            return false;
         }
     }
 
