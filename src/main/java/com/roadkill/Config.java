@@ -10,6 +10,7 @@ public final class Config {
     public static final ForgeConfigSpec.BooleanValue ENABLED;
     public static final ForgeConfigSpec.BooleanValue HIT_PLAYERS;
     public static final ForgeConfigSpec.BooleanValue RAGDOLL;
+    public static final ForgeConfigSpec.BooleanValue FORCE_KNOCKDOWNS;
     public static final ForgeConfigSpec.DoubleValue RAGDOLL_BASE;
     public static final ForgeConfigSpec.DoubleValue RAGDOLL_PER_KMH;
     public static final ForgeConfigSpec.DoubleValue RAGDOLL_MAX;
@@ -53,6 +54,9 @@ public final class Config {
         HIT_PLAYERS = b.comment("Vehicles also hit players (not only mobs)").define("hitPlayers", false);
         RAGDOLL = b.comment("A hit mob falls into a ragdoll at once (Visceral knockdown), even if it survives")
                 .define("ragdollOnHit", true);
+        FORCE_KNOCKDOWNS = b.comment("Ragdoll works even when Visceral's 'Half ragdoll on hits' is switched off "
+                + "(only for hits by vehicles, Visceral's own file is not changed)")
+                .define("forceVisceralKnockdowns", true);
         MIN_KMH = num(b, "Мин. скорость (км/ч)", "Below this speed (km/h) a vehicle does not hurt anyone",
                 "minSpeedKmh", 12.0, 0.0, 200.0);
         DAMAGE_PER_KMH = num(b, "Урон за 1 км/ч", "Damage (HP, 2 HP = 1 heart) per km/h. 0.4: 50 km/h = 20 HP",

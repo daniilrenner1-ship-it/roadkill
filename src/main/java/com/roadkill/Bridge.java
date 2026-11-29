@@ -9,6 +9,7 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
+import net.minecraftforge.common.ForgeConfigSpec;
 
 /** Access to Immersive Vehicles (mts) and Visceral by reflection, so no extra libraries are needed to build. */
 public final class Bridge {
@@ -19,6 +20,9 @@ public final class Bridge {
     private static Method mHint;
     private static Object bodyHint;
     private static Method mFling, mLaunch, mDowned;
+    /** Visceral's "Half ragdoll on hits" option (VisceralConfig.COMMON.knockdowns) and the cache field of Forge config values */
+    private static ForgeConfigSpec.BooleanValue kdOption;
+    private static Field fCached;
 
     private static synchronized void init() {
         if (tried) return;
@@ -40,6 +44,17 @@ public final class Bridge {
             mFling = kd.getMethod("fling", LivingEntity.class, int.class, Vec3.class);
             mLaunch = kd.getMethod("launch", LivingEntity.class, int.class, Vec3.class);
             mDowned = kd.getMethod("isDowned", Entity.class);
+            try {
+                Class<?> cfg = Class.forName("dev.tomer.visceral.config.VisceralConfig");
+                Object common = cfg.getField("COMMON").get(null);
+                kdOption = (ForgeConfigSpec.BooleanValue) common.getClass().getField("knockdowns").get(common);
+                fCached = ForgeConfigSpec.ConfigValue.class.getDeclaredField("cachedValue");
+                fCached.setAccessible(true);
+            } catch (Throwable t) {
+                kdOption = null;
+                Roadkill.LOGGER.info("Cannot reach Visceral's knockdown option, it must be enabled by hand: {}",
+                        t.toString());
+            }
         } catch (Throwable t) {
             mFling = null;
             Roadkill.LOGGER.info("Visceral knockdowns not available: {}", t.toString());
@@ -112,15 +127,29 @@ public final class Bridge {
     public static boolean ragdoll(LivingEntity e, int ticks, Vec3 velocity) {
         init();
         if (mFling == null) return false;
+        boolean forced = false;
         try {
             if ((Boolean) mDowned.invoke(null, e)) {
                 mLaunch.invoke(null, e, ticks, velocity);
                 return true;
             }
+            // Visceral only allows this when "Half ragdoll on hits" is on. Pretend it is on just for this call
+            // (only the in-memory value, the config file is not touched).
+            if (Config.FORCE_KNOCKDOWNS.get() && kdOption != null && fCached != null && !kdOption.get()) {
+                fCached.set(kdOption, Boolean.TRUE);
+                forced = true;
+            }
             return (Boolean) mFling.invoke(null, e, ticks, velocity);
         } catch (Throwable t) {
             Roadkill.LOGGER.warn("Visceral ragdoll failed: {}", t.toString());
             return false;
+        } finally {
+            if (forced) {
+                try {
+                    fCached.set(kdOption, null);   // back to the real value from the config
+                } catch (Throwable ignored) {
+                }
+            }
         }
     }
 

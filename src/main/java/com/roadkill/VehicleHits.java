@@ -36,6 +36,7 @@ public final class VehicleHits {
     private static final Set<Entity> BUILDERS = new HashSet<>();
     private static final Map<Entity, Vec3> LAST = new HashMap<>();
     private static final Map<UUID, Long> HIT = new HashMap<>();
+    private static final Set<Entity> LOGGED = new HashSet<>();
 
     @SubscribeEvent
     public static void onJoin(EntityJoinLevelEvent e) {
@@ -47,11 +48,13 @@ public final class VehicleHits {
     public static void onLeave(EntityLeaveLevelEvent e) {
         BUILDERS.remove(e.getEntity());
         LAST.remove(e.getEntity());
+        LOGGED.remove(e.getEntity());
     }
 
     @SubscribeEvent
     public static void onStopped(ServerStoppedEvent e) {
         BUILDERS.clear();
+        LOGGED.clear();
         LAST.clear();
         HIT.clear();
     }
@@ -82,6 +85,9 @@ public final class VehicleHits {
         if (kmh < Config.MIN_KMH.get()) return;
 
         List<AABB> boxes = Bridge.boxes(v);
+        if (LOGGED.add(v)) {
+            Roadkill.LOGGER.info("Roadkill: vehicle detected ({} boxes), speed {} km/h", boxes.size(), (int) kmh);
+        }
         AABB all = boxes.get(0);
         for (AABB b : boxes) all = all.minmax(b);
         AABB search = all.inflate(1.0).expandTowards(motion);
@@ -152,6 +158,7 @@ public final class VehicleHits {
         Bridge.bodyHint(t);
         t.hurt(source(level, v, driver(level, v)), (float) damage);
 
+        boolean ragdolled = false;
         if (t.isAlive()) {
             t.setDeltaMovement(vel);
             t.hurtMarked = true;
@@ -159,9 +166,11 @@ public final class VehicleHits {
                 int ticks = (int) Math.min(Config.RAGDOLL_MAX.get(),
                         Config.RAGDOLL_BASE.get() + Config.RAGDOLL_PER_KMH.get() * kmh);
                 // alive mobs go limp like a ragdoll right now (dead ones already become a ragdoll)
-                Bridge.ragdoll(t, Math.max(ticks, 1), vel);
+                ragdolled = Bridge.ragdoll(t, Math.max(ticks, 1), vel);
             }
         }
+        Roadkill.LOGGER.info("Roadkill: hit {} at {} km/h, damage {}, alive={}, ragdoll={}",
+                t.getType().getDescriptionId(), (int) kmh, (int) damage, t.isAlive(), ragdolled);
         level.playSound(null, t.blockPosition(), SoundEvents.PLAYER_ATTACK_STRONG, SoundSource.NEUTRAL,
                 1.0f, 0.6f + level.random.nextFloat() * 0.2f);
     }

@@ -28,6 +28,7 @@ public final class SettingsScreen extends Screen {
         items.add((x, y) -> toggle(x, y, "Аддон", Config.ENABLED));
         items.add((x, y) -> toggle(x, y, "Сбивать игроков", Config.HIT_PLAYERS));
         items.add((x, y) -> toggle(x, y, "Рэгдол при ударе", Config.RAGDOLL));
+        items.add((x, y) -> toggle(x, y, "Рэгдол при выкл. в Visceral", Config.FORCE_KNOCKDOWNS));
         for (Config.Setting s : Config.SETTINGS) {
             items.add((x, y) -> new Slider(x, y, COL_W, s));
         }
@@ -48,6 +49,7 @@ public final class SettingsScreen extends Screen {
             Config.ENABLED.set(true);
             Config.HIT_PLAYERS.set(false);
             Config.RAGDOLL.set(true);
+            Config.FORCE_KNOCKDOWNS.set(true);
             Config.HIT_COOLDOWN.set(8);
             rebuildWidgets();
         }).bounds(8, by, 120, 20).build());
